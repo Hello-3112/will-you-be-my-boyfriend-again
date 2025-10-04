@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Will you be my boyfriend?</title>
+<style>
+  :root{
+    --bg1: #071428;
+    --bg2: #0b1b2e;
+    --card:#081726;
+    --accent:#ff6b81;
+    --muted:#94a3b8;
+    --glass: rgba(255,255,255,0.03);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background:
+      radial-gradient( circle at 10% 10%, rgba(255,107,129,0.04), transparent 5%),
+      linear-gradient(180deg, var(--bg1) 0%, var(--bg2) 100%);
+    color:#e6eef8;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+    overflow-x:hidden;
+  }
+
+  /* floating cute hearts background (behind content) */
+  .hearts {
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    overflow:hidden;
+    z-index:0;
+  }
+  .heart {
+    position:absolute;
+    bottom:-10vh;
+    font-size:22px;
+    opacity:0;
+    transform: translateY(0) scale(0.8) rotate(0deg);
+    animation-name:floatUp;
+    animation-timing-function:linear;
+    will-change:transform,opacity;
+    filter: drop-shadow(0 6px 14px rgba(0,0,0,0.25));
+    text-shadow: 0 1px 0 rgba(255,255,255,0.02);
+  }
+  @keyframes floatUp {
+    0% { transform: translateY(0) scale(0.75) rotate(0deg); opacity:0; }
+    8% { opacity:1; }
+    100% { transform: translateY(-130vh) scale(1.05) rotate(360deg); opacity:0; }
+  }
+
+  /* card */
+  .card{
+    width:min(880px, 94vw);
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:18px;
+    padding:48px;
+    text-align:center;
+    box-shadow: 0 18px 60px rgba(2,6,23,0.6);
+    position:relative;
+    overflow:visible;
+    z-index:5;
+    backdrop-filter: blur(4px) saturate(120%);
+    border: 1px solid rgba(255,255,255,0.02);
+  }
+
+  h1{
+    margin:0 0 12px 0;
+    font-size: clamp(30px, 4.5vw, 48px);
+    letter-spacing:0.6px;
+    line-height:1.02;
+  }
+  p.lead{
+    margin:0 0 24px 0;
+    color:var(--muted);
+    font-size:18px;
+  }
+
+  .buttons{
+    display:flex;
+    gap:18px;
+    justify-content:center;
+    align-items:center;
+    flex-wrap:wrap;
+    margin-top:8px;
+  }
+
+  button{
+    min-width:140px;
+    padding:14px 22px;
+    border-radius:12px;
+    border:0;
+    font-weight:700;
+    font-size:15px;
+    cursor:pointer;
+    transition:transform .18s ease, box-shadow .18s ease;
+    box-shadow: 0 8px 20px rgba(2,6,23,0.45);
+  }
+  .yes{
+    background: linear-gradient(90deg,#ff8aa2,#ffc6b9);
+    color:#08111a;
+  }
+  .yes:active{ transform:scale(.98) }
+  .no{
+    background:transparent;
+    border:2px solid rgba(230,238,248,0.08);
+    color:#e6eef8;
+  }
+  .heart-inline{
+    display:inline-block;
+    margin-left:8px;
+    transform:translateY(2px);
+    font-size:18px;
+  }
+
+  .footer-note{ margin-top:22px; color:var(--muted); font-size:13px }
+
+  /* modal */
+  .modal{
+    position:fixed;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:linear-gradient(180deg, rgba(1,6,12,0.45), rgba(1,6,12,0.65));
+    z-index:20;
+    visibility:hidden;
+    opacity:0;
+    transition:opacity .18s ease, visibility .18s;
+  }
+  .modal.show{ visibility:visible; opacity:1 }
+  .modal-card{
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    padding:26px;
+    border-radius:14px;
+    max-width:640px;
+    text-align:center;
+    border:1px solid rgba(255,255,255,0.02);
+    box-shadow: 0 12px 40px rgba(2,6,23,0.6);
+  }
+
+  .modal-card p { color: #dfeefc; margin-top:8px }
+
+  /* "NO" moving state */
+  .no.move{
+    position:relative;
+    transform:translate(0,0);
+  }
+
+  /* small screen */
+  @media (max-width:520px){
+    .card{ padding:28px; }
+    button{ min-width:120px; padding:12px 16px; }
+  }
+</style>
+</head>
+<body>
+  <!-- hearts background container -->
+  <div class="hearts" id="hearts"></div>
+
+  <div class="card" id="card" role="main" aria-labelledby="title">
+    <h1 id="title">Will you be my boyfriend?</h1>
+    <p class="lead">I really like you — would you like to be mine? 💕</p>
+
+    <div class="buttons" id="buttons">
+      <button class="yes" id="yesBtn" aria-label="Say Yes">YES <span class="heart-inline">💖</span></button>
+      <button class="no" id="noBtn" aria-label="Say No">NO</button>
+    </div>
+
+    <p class="footer-note">Tip: try moving your cursor near <strong>NO</strong> 😉</p>
+  </div>
+
+  <!-- modal -->
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-card" id="modalCard">
+      <h2>Yay! ❤️</h2>
+      <p>You just made me the happiest person today! 💕</p>
+      <p style="margin-top:10px; font-style:italic; color: #ffdfe8;">
+        "Hand in hand, heart to heart — let's start our forever, side by side." — 💌
+      </p>
+      <div style="margin-top:18px; display:flex; gap:12px; justify-content:center; flex-wrap:wrap">
+        <button id="closeModal" class="yes">Hug</button>
+        <button id="copyLink" class="no">Copy page link</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- confetti canvas -->
+  <canvas id="confetti" style="position:fixed; inset:0; z-index:15; pointer-events:none;"></canvas>
+
+<script>
+/* Helper random */
+function rand(min,max){ return Math.random()*(max-min)+min; }
+
+/* Cute hearts background: spawn floating hearts */
+(function heartsBackground(){
+  const container = document.getElementById('hearts');
+  const colors = ['#ff7a90','#ffd48f','#ffb6d5','#ffd1f2','#ff9fbf'];
+  let maxHearts = 18;
+
+  function spawnOne(){
+    const h = document.createElement('div');
+    h.className = 'heart';
+    h.textContent = '❤';
+    const size = Math.floor(rand(16,52));
+    h.style.fontSize = size + 'px';
+    h.style.left = Math.floor(rand(2,98)) + '%';
+    h.style.animationDuration = (rand(6,12)).toFixed(2) + 's';
+    h.style.color = colors[Math.floor(rand(0,colors.length))];
+    h.style.opacity = (rand(0.55,0.95)).toFixed(2);
+    container.appendChild(h);
+    h.addEventListener('animationend', () => h.remove());
+  }
+
+  // spawn some initial hearts
+  for(let i=0;i<10;i++){
+    setTimeout(spawnOne, i * 250);
+  }
+  // then keep spawning slowly (but not too many)
+  setInterval(() => {
+    const current = container.children.length;
+    if(current < maxHearts) spawnOne();
+  }, 700);
+})();
+
+/* Simple confetti (canvas) */
+(function confettiModule(){
+  const canvas = document.getElementById('confetti');
+  const ctx = canvas.getContext('2d');
+  let W=0,H=0,particles=[],running=false;
+
+  function resize(){
+    W = canvas.width = innerWidth;
+    H = canvas.height = innerHeight;
+  }
+  addEventListener('resize', resize);
+  resize();
+
+  function createConfetti(count=80){
+    particles = [];
+    const colors = ['#ff7a90','#ffd48f','#8ee3ff','#b7ffb2','#ffd1f2'];
+    for(let i=0;i<count;i++){
+      particles.push({
+        x: rand(0,W),
+        y: rand(-H*0.2, H),
+        vx: rand(-3,3),
+        vy: rand(2,6),
+        size: rand(6,12),
+        rot: rand(0,360),
+        speedRot: rand(-8,8),
+        color: colors[i % colors.length],
+        life: rand(80,220)
+      });
+    }
+    if(!running) run();
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    for(let p of particles){
+      ctx.save();
+      ctx.translate(p.x,p.y);
+      ctx.rotate(p.rot * Math.PI/180);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size*0.6);
+      ctx.restore();
+
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.speedRot * 0.5;
+      p.vy += 0.04; // gravity
+      p.life--;
+    }
+    particles = particles.filter(p => p.life>0 && p.y < H+80);
+  }
+
+  let raf;
+  function run(){
+    running=true;
+    (function frame(){
+      draw();
+      if(particles.length>0){
+        raf = requestAnimationFrame(frame);
+      } else {
+        running=false;
+      }
+    })();
+  }
+
+  window._confettiCreate = createConfetti;
+})();
+
+/* UI: dodging NO + yes behavior + modal + accessibility */
+(function uiLogic(){
+  const no = document.getElementById('noBtn');
+  const yes = document.getElementById('yesBtn');
+  const modal = document.getElementById('modal');
+  const closeModal = document.getElementById('closeModal');
+  const copyLink = document.getElementById('copyLink');
+  const card = document.getElementById('card');
+
+  function dodge(){
+    const rect = card.getBoundingClientRect();
+    const btnRect = no.getBoundingClientRect();
+
+    const padding = 12;
+    const minX = rect.left + padding;
+    const maxX = rect.right - btnRect.width - padding;
+    const minY = rect.top + padding + 40;
+    const maxY = rect.bottom - btnRect.height - padding;
+
+    // if card too small, just move to random viewport spot
+    let x = rand(minX, Math.max(maxX, minX));
+    let y = rand(minY, Math.max(maxY, minY));
+
+    no.style.position = 'absolute';
+    no.style.left = (x - rect.left) + 'px';
+    no.style.top = (y - rect.top) + 'px';
+    no.classList.add('move');
+  }
+
+  let dodgeCount = 0;
+  no.addEventListener('mouseenter', () => {
+    dodgeCount++;
+    if (dodgeCount <= 14) dodge();
+  });
+
+  // mobile: touchstart or pointerenter
+  no.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    dodgeCount++;
+    if (dodgeCount <= 14) dodge();
+  }, {passive:false});
+
+  no.addEventListener('focus', dodge);
+
+  yes.addEventListener('click', () => {
+    if (window._confettiCreate) window._confettiCreate(140);
+    modal.classList.add('show');
+    modal.setAttribute('aria-hidden', 'false');
+  });
+
+  closeModal.addEventListener('click', () => {
+    modal.classList.remove('show');
+    modal.setAttribute('aria-hidden', 'true');
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      modal.classList.remove('show');
+      modal.setAttribute('aria-hidden', 'true');
+    }
+  });
+
+  copyLink.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(location.href);
+      copyLink.textContent = 'Link copied!';
+      setTimeout(()=> copyLink.textContent = 'Copy page link', 1600);
+    } catch(err){
+      copyLink.textContent = 'Could not copy';
+      setTimeout(()=> copyLink.textContent = 'Copy page link', 1600);
+    }
+  });
+
+  // reset NO if user resizes
+  window.addEventListener('resize', () => {
+    no.style.position = '';
+    no.style.left = '';
+    no.style.top = '';
+    no.classList.remove('move');
+  });
+
+})();
+</script>
+</body>
+</html>
